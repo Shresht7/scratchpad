@@ -12,6 +12,22 @@ function Get-ScratchpadDirectory {
     Write-Output $script:ScratchpadDirectory
 }
 
+function Resolve-ScratchpadPath {
+    param(
+        [Parameter(Mandatory)]
+        [string] $Name,
+        [switch] $MustExist
+    )
+    if ($Name -match '[/\\]' -or $Name -in @('.', '..')) {
+        throw 'Name must be a filename, not a path'
+    }
+    $path = Join-Path $script:ScratchpadDirectory $Name
+    if ($MustExist -and -not (Test-Path -LiteralPath $path -PathType Leaf)) {
+        throw "Scratchpad not found: $Name"
+    }
+    $path
+}
+
 <#
 .SYNOPSIS
     Get scratchpad files
@@ -24,7 +40,8 @@ function Get-Scratchpad {
         }
     }
     else {
-        Get-ChildItem -LiteralPath (Join-Path $script:ScratchpadDirectory $Name)
+        $path = Resolve-ScratchpadPath -Name $Name -MustExist
+        Get-ChildItem -LiteralPath $path
     }
 }
 
@@ -80,18 +97,13 @@ function Invoke-ScratchpadCore {
         $Name = $script:DefaultScratchpad
     }
 
-    # Keep names to a single file inside the scratchpad directory
-    if ($Name -match '[/\\]' -or $Name -in @('.', '..')) {
-        throw 'Name must be a filename, not path'
-    }
-
     # Ensure scratchpad directory exists
     if (-not (Test-Path $script:ScratchpadDirectory)) {
         New-Item -ItemType Directory -Path $script:ScratchpadDirectory | Out-Null
     }
 
     # Get full path to scratchpad file
-    $ScratchpadFile = Join-Path $script:ScratchpadDirectory $Name
+    $ScratchpadFile = Resolve-ScratchpadPath -Name $Name
 
     if ($HasPipelineInput) {
         $inputText = [string]::Join([System.Environment]::NewLine, $InputLines)
@@ -220,15 +232,7 @@ function Show-Scratchpad {
         $Name = ($selection -split "`t", 2)[0]
     }
 
-    if ($Name -match '[/\\]' -or $Name -in @('.', '..')) {
-        throw 'Name must be a filename, not a path'
-    }
-
-    $path = Join-Path $script:ScratchpadDirectory $Name
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-        throw "Scratchpad not found: $Name"
-    }
-
+    $path = Resolve-ScratchpadPath -Name $Name -MustExist
     Get-Content -LiteralPath $path -Raw
 }
 
@@ -247,15 +251,7 @@ function Clear-Scratchpad {
         $Name = $script:DefaultScratchpad
     }
 
-    if ($Name -match '[/\\]' -or $Name -in @('.', '..')) {
-        throw 'Name must be a filename, not a path'
-    }
-
-    $path = Join-Path $script:ScratchpadDirectory $Name
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-        throw "Scratchpad not found: $Name"
-    }
-
+    $path = Resolve-ScratchpadPath -Name $Name -MustExist
     if ($PSCmdlet.ShouldProcess($path, 'Clear scratchpad')) {
         [System.IO.File]::WriteAllText($path, '')
     }
@@ -279,16 +275,7 @@ function Remove-Scratchpad {
     )
 
     process {
-        if ($Name -match '[/\\]' -or $Name -in @('.', '..')) {
-            throw 'Name must be a filename, not a path'
-        }
-
-        $path = Join-Path $script:ScratchpadDirectory $Name
-
-        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-            throw "Scratchpad not found: $Name"
-        }
-
+        $path = Resolve-ScratchpadPath -Name $Name -MustExist
         if ($PSCmdlet.ShouldProcess($path, 'Remove scratchpad')) {
             Remove-Item -LiteralPath $path -Confirm:$false
         }

@@ -33,6 +33,7 @@ _scratchpad_complete() {
         --help -h
         --version -v
         --dir --directory -d
+        --path -p
         --list -l
         --show --view -s
         --clear -c
@@ -97,7 +98,7 @@ _scratchpad_complete() {
     case "$first" in
 
         # Actions that need a note name
-        --show|--view|-s|--remove|--rm|-r|--clear|-c)
+        --show|--view|-s|--remove|--rm|-r|--clear|-c|--path|-p)
             if (( COMP_CWORD == 2 )); then
                 for name in "${names[@]}"; do
                     if [[ "$name" == "$current"* ]]; then

@@ -58,6 +58,7 @@ show_help() {
         "       scratchpad --show [name]" \
         "       scratchpad --clear [name]" \
         "       scratchpad --remove <name>" \
+        "       scratchpad --path [name]" \
         "       scratchpad --dir" \
         "       scratchpad --examples" \
         "       scratchpad --version" \
@@ -68,6 +69,7 @@ show_help() {
         "  --show, --view [name]   Show a note; open the picker if name is omitted" \
         "  --clear, -c [name]      Clear a scratchpad's contents" \
         "  --remove, --rm, -r name Remove a note" \
+        "  --path, -p [name]       Print the path to a scratchpad" \
         "  --dir, --directory, -d  Print the scratchpad directory" \
         "  --examples              Show usage examples" \
         "  --version, -v           Print the version" \
@@ -102,6 +104,7 @@ show_examples() {
         "  scratchpad --show                Pick a scratchpad with fzf" \
         "  scratchpad --remove test.json    Remove a scratchpad" \
         "  scratchpad --dir                 Print the scratchpad directory" \
+        "  scratchpad --path test.json      Print the path to a scratchpad" \
         ""
 }
 
@@ -176,6 +179,19 @@ scratchpad() {
 # Show the scratchpad directory
 directory() {
     echo "$SCRATCHPAD_DIR"
+}
+
+# ----
+# PATH
+# ----
+
+# Print full path to a scratchpad
+path() {
+    local name
+    name="${1:-scratchpad}"
+    validate_name "$name"
+    [[ ! -e "$SCRATCHPAD_DIR/$name" ]] && error "file not found"
+    echo "$SCRATCHPAD_DIR/$name"
 }
 
 # ----
@@ -351,6 +367,13 @@ case "${1:-}" in
     --dir|--directory|-d)
         [[ $# -eq 1 ]] || error "directory does not accept arguments"
         directory
+        ;;
+
+    # -- PATH --
+
+    --path|-p)
+        shift
+        path "${1:-}"
         ;;
 
     # -- LIST --

@@ -69,6 +69,7 @@ scratchpad --show [name]
 scratchpad --clear [name]
 scratchpad --remove <name>
 scratchpad --dir
+scratchpad --path [name]
 scratchpad --examples
 scratchpad --version
 scratchpad --help
@@ -129,7 +130,7 @@ The module exposes native PowerShell commands and a `scratchpad` alias for the B
 
 ```powershell
 Open-Scratchpad [-Name <name>]
-Get-Scratchpad
+Get-Scratchpad [-Name <name>]
 Show-Scratchpad [-Name <name>]
 Clear-Scratchpad [-Name <name>]
 Remove-Scratchpad -Name <name>
@@ -145,6 +146,7 @@ scratchpad --show [name]
 scratchpad --clear [name]
 scratchpad --remove <name>
 scratchpad --dir
+scratchpad --path [name]
 scratchpad --version
 scratchpad --help
 ```

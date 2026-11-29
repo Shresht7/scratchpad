@@ -36,7 +36,7 @@
 set -euo pipefail
 
 # Script Version
-VERSION="v0.1.0"
+VERSION="v0.1.1"
 
 # Directory for scratchpad files
 SCRATCHPAD_DIR="$HOME/.cache/scratchpad"

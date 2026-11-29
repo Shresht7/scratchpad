@@ -17,8 +17,14 @@ function Get-ScratchpadDirectory {
     Get scratchpad files
 #>
 function Get-Scratchpad {
-    if (Test-Path -LiteralPath $script:ScratchpadDirectory -PathType Container) {
-        Get-ChildItem -LiteralPath $script:ScratchpadDirectory
+    param([string] $Name)
+    if ([string]::IsNullOrEmpty($Name)) {
+        if (Test-Path -LiteralPath $script:ScratchpadDirectory -PathType Container) {
+            Get-ChildItem -LiteralPath $script:ScratchpadDirectory
+        }
+    }
+    else {
+        Get-ChildItem -LiteralPath (Join-Path $script:ScratchpadDirectory $Name)
     }
 }
 
@@ -331,6 +337,10 @@ function Invoke-Scratchpad {
         [Alias('d')]
         [switch]$Directory,
 
+        # Print the scratchpad path
+        [Alias('p')]
+        [switch]$Path,
+
         # List available scratchpads
         [Alias('l', 'ls')]
         [switch]$List,
@@ -382,6 +392,15 @@ function Invoke-Scratchpad {
 
         if ($Directory -or $actionName -in @('--dir', '--directory', '-d')) {
             Get-ScratchpadDirectory
+            return
+        }
+
+        if ($Path -or $actionName -in @('--path', '-p')) {
+            $pathName = if ($actionName) { $Argument } else { $Name }
+            if ([string]::IsNullOrWhiteSpace($pathName)) {
+                $pathName = $script:DefaultScratchpad
+            }
+            Get-Scratchpad -Name $pathName
             return
         }
 
@@ -449,6 +468,7 @@ $ScratchpadCompleter = {
         '--help', '-h',
         '--version', '-v',
         '--dir', '--directory', '-d',
+        '--path', '-p',
         '--list', '-l',
         '--show', '--view', '-s',
         '--clear', '-c',
@@ -458,6 +478,7 @@ $ScratchpadCompleter = {
     $isDispatcher = $cmdName -in @('Invoke-Scratchpad', 'scratchpad')
     $nameVal = [string]$fbParams['Name']
     $isShow = $fbParams.ContainsKey('Show') -or $nameVal -in ('--show', '--view', '-s')
+    $isPath = $fbParams.ContainsKey('Path') -or $nameVal -in ('--path', '-p')
     $isClear = $fbParams.ContainsKey('Clear') -or $nameVal -in ('--clear', '-c')
     $isRemove = $fbParams.ContainsKey('Remove') -or $nameVal -in ('--remove', '--rm', '-r')
 
@@ -470,7 +491,7 @@ $ScratchpadCompleter = {
     elseif ($paramName -eq 'Name' -and -not $isDispatcher) {
         foreach ($name in $notes) { $candidates.Add($name) }
     }
-    elseif ($isDispatcher -and $paramName -eq 'Argument' -and ($isShow -or $isRemove -or $isClear)) {
+    elseif ($isDispatcher -and $paramName -eq 'Argument' -and ($isShow -or $isRemove -or $isClear -or $isPath)) {
         foreach ($name in $notes) { $candidates.Add($name) }
     }
 
@@ -494,7 +515,7 @@ $ScratchpadCompleter = {
 }
 
 Register-ArgumentCompleter `
-    -CommandName 'Open-Scratchpad', 'Show-Scratchpad', 'Clear-Scratchpad', 'Remove-Scratchpad' `
+    -CommandName 'Open-Scratchpad', 'Show-Scratchpad', 'Clear-Scratchpad', 'Remove-Scratchpad', 'Get-Scratchpad' `
     -ParameterName 'Name' `
     -ScriptBlock $ScratchpadCompleter
 

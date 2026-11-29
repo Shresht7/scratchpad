@@ -85,6 +85,9 @@ Example:
 git diff | scratchpad review | grep TODO
 ```
 
+> [!TIP]
+> Alias `scratchpad` to something like `scp` if you like.
+
 #### Completions
 
 Bash completions are provided in `scratchpad-completions.sh`.

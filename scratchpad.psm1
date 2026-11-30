@@ -284,25 +284,31 @@ function Remove-Scratchpad {
 
 <#
 .SYNOPSIS
-    Open, list, view, or remove scratchpad notes.
+    Open, list, show, clear, or remove scratchpads.
 .DESCRIPTION
     With no action flag, opens the default or named scratchpad. Piped text replaces
-    the selected note before it is opened; the saved contents are then sent to the
-    PowerShell pipeline.
+    the selected scratchpad before it is opened; the saved contents are then sent to
+    the PowerShell pipeline.
 
     Editor Resolution: $Env:SCRATCHPAD_EDITOR > $Env:EDITOR > $Env:VISUAL
 .EXAMPLE
     scratchpad
 .EXAMPLE
-    scratchpad test.json
+    scratchpad payload.json
 .EXAMPLE
-    git log --oneline | scratchpad gitlog | wc -l
+    git log --oneline | scratchpad gitlog
+.EXAMPLE
+    Get-Clipboard | scratchpad | Set-Clipboard
 .EXAMPLE
     scratchpad --list
 .EXAMPLE
-    scratchpad --view test.json
+    scratchpad --show payload.json
 .EXAMPLE
-    scratchpad --remove test.json
+    scratchpad --clear payload.json
+.EXAMPLE
+    scratchpad --path payload.json
+.EXAMPLE
+    scratchpad --remove payload.json
 #>
 function Invoke-Scratchpad {
     [CmdletBinding()]

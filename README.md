@@ -1,10 +1,12 @@
 # `scratchpad`
 
-A temporary terminal `scratchpad` for quick edits in the terminal and in-shell pipelines.
+A temporary terminal `scratchpad` for quick edits in the terminal and in-shell pipelines. Think of it as a tiny interactive stdin filter with memory.
 
 There are times when you need to write something in the terminal but still want the power and convenience of your editor. There are also times when you want to make quick, one-off edits to the output of one command before passing it onto the next. `scratchpad` wraps your editor in a few shell commands to make that easy.
 
 Using the editor directly *can* work (~~mostly~~), but it doesn't preserve history. If you make a small mistake while constructing your YAML or JSON, you may have to start over and rewrite the whole damn thing again. `scratchpad` keeps track so you can pick up where you left off.
+
+Editors are good at editing files. Command-line programs are good at transforming text. `scratchpad` exists to make it easy to pause a pipeline, make adjustments, selections or edits, and continue.
 
 ![Showcase scratchpad usage with JSON](./demo/demo.gif)
 
@@ -13,6 +15,14 @@ Using the editor directly *can* work (~~mostly~~), but it doesn't preserve histo
 ***Born out of the frustration of writing inline JSON for `curl`'s body.***
 
 </div>
+
+## Design Principles
+
+1. **Scratchpads are disposable**. They are meant for temporary edits and text manipulation. Not intended to be used as a notes app.
+2. **STDIN replaces existing content**. When `stdin` is provided, scratchpad contents are replaced before opening the editor. Intended for use in shell pipelines.
+3. **Always emit to STDOUT**. Every invocation prints the final contents out to `stdout`.
+
+This keeps `scratchpad` composable and feel at home in the terminal.
 
 ---
 
@@ -46,6 +56,40 @@ Common behavior across Bash and PowerShell:
 
 Scratchpad files are plain-text files saved locally in a cache directory (`~/.cache/scratchpad`).
 
+### Create or Edit a Scratchpad
+
+```bash
+scratchpad payload.json
+```
+
+Opens the scratchpad named `payload.json` in your `$EDITOR` and prints the final contents out to `stdout`.
+
+### Read and Modify Content from `STDIN`
+
+```bash
+git log --oneline | scratchpad git-log
+```
+
+The incoming `stdin` contents are written (not appended) to the scratchpad named `git-log`, ready for editing in your `$EDITOR`
+
+After editing, once you close the `$EDITOR`, the edited contents are written out to `stdout` so that they can be printed to the screen or forwarded down the pipeline.
+
+### Example Usage with `curl`
+
+```bash
+curl http://localhost:8000/api -H 'Content-Type: application/json' -d "$(scratchpad payload.json)"
+```
+Construct the JSON payload to send with curl with the ease and power of your $EDITOR. Never count escaped quotes in an inline JSON string ever again.
+
+Subsequent runs of this will open `payload.json` exactly as you left it, so that you can easily make edits and correct your mistakes.
+
+### Modify Clipboard Content
+
+```pwsh
+Get-Clipboard | scratchpad | Set-Clipboard
+```
+Modify the contents of the clipboard
+
 ### Bash
 
 #### Install
@@ -78,12 +122,6 @@ scratchpad --help
 > [!NOTE]
 > - `scratchpad --show` opens an interactive `fzf` picker when no name is given (requires `fzf`).
 > - `scratchpad --list` forwards additional arguments to `ls`.
-
-Example:
-
-```sh
-git diff | scratchpad review | grep TODO
-```
 
 > [!TIP]
 > Alias `scratchpad` to something like `scp` if you like.

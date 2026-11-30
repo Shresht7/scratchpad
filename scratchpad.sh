@@ -3,6 +3,7 @@
 # scratchpad
 # 
 # A temporary terminal scratchpad for quick edits in the terminal and in shell pipelines.
+# Think of it as a tiny interactive stdin filter with memory.
 #
 # There are times when you need to write something in the terminal
 # but still want the power and convenience of your editor.
@@ -11,12 +12,16 @@
 # 
 # `scratchpad` wraps your editor in a few shell commands to make that easy.
 #
-# Using the editor directly works (mostly), but doesn't preserve history.
-# If you make a small mistake while constructing your YAML or JSON,
-# you may have to start over and rewrite the whole damn thing again. 
-# `scratchpad` preserves your edits so you can pick up where you left off.
-# 
-# Scratchpad files are simple plain-text saved locally in a cache directory (`~/.cache/scratchpad`)
+# Editors are good at editing files. Command-line programs are good at
+# transforming text. `scratchpad` makes it easy to pause a pipeline,
+# make adjustments, and continue.
+#
+# Design principles:
+# - Scratchpads are disposable - for temporary edits, not long-term notes.
+# - STDIN replaces existing content before opening the editor.
+# - Always emit to STDOUT so scratchpad stays composable in pipelines.
+#
+# Scratchpad files are plain-text files saved locally in `~/.cache/scratchpad`.
 #
 # Requirements:
 # - An editor defined through `$SCRATCHPAD_EDITOR`, `$EDITOR` or `$VISUAL`
@@ -66,9 +71,9 @@ show_help() {
         "" \
         "Options:" \
         "  --list, -l              List scratchpads; forward remaining arguments to ls" \
-        "  --show, --view [name]   Show a note; open the picker if name is omitted" \
+        "  --show, --view [name]   Show a scratchpad; open the picker if name is omitted" \
         "  --clear, -c [name]      Clear a scratchpad's contents" \
-        "  --remove, --rm, -r name Remove a note" \
+        "  --remove, --rm, -r name Remove a scratchpad" \
         "  --path, -p [name]       Print the path to a scratchpad" \
         "  --dir, --directory, -d  Print the scratchpad directory" \
         "  --examples              Show usage examples" \
@@ -76,13 +81,13 @@ show_help() {
         "  --help, -h              Show this help" \
         "" \
         "Environment:" \
-        "   Uses the editor defined by SCRATCHPAD_EDITOR." \
-        "   If SCRATCHPAD_EDITOR is not set, falls back to EDITOR then VISUAL." \
-        "       SCRATCHPAD_EDITOR > EDITOR > VISUAL" \
+        "  Uses the editor defined by SCRATCHPAD_EDITOR." \
+        "  If SCRATCHPAD_EDITOR is not set, falls back to EDITOR then VISUAL." \
+        "    SCRATCHPAD_EDITOR > EDITOR > VISUAL" \
         "" \
-        "NOTE: Without a [name], scratchpad uses a default note named 'scratchpad'" \
+        "NOTE: Without a [name], scratchpad uses the persistent 'scratchpad' file" \
         "" \
-        "CAUTION: Piped input replaces the selected note's contents before opening the editor" \
+        "CAUTION: Piped input replaces the selected scratchpad's contents before opening the editor" \
         ""
 }
 
@@ -97,14 +102,14 @@ show_examples() {
         "" \
         "Examples:" \
         "  scratchpad                       Open the default scratchpad" \
-        "  scratchpad test.json             Open a named scratchpad" \
-        "  git diff | scratchpad review     Replace 'review' with piped input, edit, then print" \
+        "  scratchpad payload.json          Open a named scratchpad" \
+        "  git log --oneline | scratchpad   Edit piped input, then print to stdout" \
+        "  scratchpad body.json | jq .      Draft JSON in your editor, then pipe it" \
         "  scratchpad --list                List scratchpads" \
-        "  scratchpad --show test.json      Show a scratchpad" \
         "  scratchpad --show                Pick a scratchpad with fzf" \
-        "  scratchpad --remove test.json    Remove a scratchpad" \
-        "  scratchpad --dir                 Print the scratchpad directory" \
-        "  scratchpad --path test.json      Print the path to a scratchpad" \
+        "  scratchpad --clear payload.json  Clear a scratchpad's contents" \
+        "  scratchpad --path payload.json   Print the path to a scratchpad" \
+        "  scratchpad --remove payload.json Remove a scratchpad" \
         ""
 }
 
@@ -128,14 +133,14 @@ scratchpad() {
     scratchpad_file="$SCRATCHPAD_DIR/$name"
 
     # stdin is a terminal (-t 0) for normal interactive use:
-    # keep existing note contents, creating an empty file if needed.
-    # When stdin is piped, replace the note with the piped text so the
-    # editor starts from that input.
+    # keep existing scratchpad contents, creating an empty file if needed.
+    # When stdin is piped, replace the scratchpad contents with the piped text
+    # so the editor starts from that input.
     if [[ -t 0 ]]; then
-        # Interactive use: keep the current note, creating if needed
+        # Interactive use: keep the current scratchpad, creating if needed
         [[ -e "$scratchpad_file" ]] || : > "$scratchpad_file"
     else
-        # Pipeline use: replace the note with incoming text
+        # Pipeline use: replace the scratchpad with incoming text
         cat > "$scratchpad_file"
     fi
 
